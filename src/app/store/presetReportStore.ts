@@ -87,6 +87,15 @@ export const usePresetReportStore = create<PresetStore>()(
                     return acc;
                 }, {});
 
+                const formatQueryArray = (queries?: string[]) =>
+                    Array.isArray(queries)
+                        ? queries
+                            .map((q) => String(q).trim().replace(/;+\s*$/, "").trim())
+                            .filter(Boolean)
+                            .map((q) => `${q};`)
+                            .join("\n")
+                        : "";
+
                 set({
                     jsonType,
                     reportName,
@@ -96,8 +105,8 @@ export const usePresetReportStore = create<PresetStore>()(
                     columns,
                     selectedVariables,
                     selectedDatasetType: config.type?.id || DATASET_TYPES[0].id,
-                    preQueries: config.preQuery ? config.preQuery.join('; ') : '',
-                    postQueries: config.postQuery ? config.postQuery.join('; ') : ''
+                    preQueries: formatQueryArray(config.preQuery),
+                    postQueries: formatQueryArray(config.postQuery)
                 });
             }
         }),

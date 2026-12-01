@@ -22,7 +22,11 @@ import {
   PREDEFINED_DATA_WAREHOUSES,
   PREDEFINED_DATASET_GROUPS,
 } from "../../lib/presetConstants";
-import { compactSqlToSingleLine, splitSqlStatements } from "../../lib/presetSqlParser";
+import {
+  compactSqlToSingleLine,
+  ensureTrailingSemicolon,
+  splitSqlStatements,
+} from "../../lib/presetSqlParser";
 import { toast } from "sonner";
 
 type OutputTab = "json" | "i18n" | "insert";
@@ -43,6 +47,8 @@ export default function PresetOutputsDrawer({ onClose }: { onClose: () => void }
   const [copiedMinified, setCopiedMinified] = useState(false);
   const [copiedI18n, setCopiedI18n] = useState(false);
   const [copiedInsert, setCopiedInsert] = useState(false);
+  const [includeSemicolonsPrePost, setIncludeSemicolonsPrePost] = useState(true);
+  const [includeSemicolonMain, setIncludeSemicolonMain] = useState(true);
 
   // Construir clave base sugerida a partir de los metadatos del preset
   const defaultBaseKey = useMemo(() => {
@@ -112,13 +118,17 @@ export default function PresetOutputsDrawer({ onClose }: { onClose: () => void }
         return { name: c.name, dataType: c.dataType };
       }),
       variables: finalVariables,
-      sql: compactSqlToSingleLine(store.mainSql),
+      sql: ensureTrailingSemicolon(compactSqlToSingleLine(store.mainSql), includeSemicolonMain),
       type: DATASET_TYPES.find((t) => t.id === store.selectedDatasetType) || {},
       preQuery: store.preQueries
-        ? splitSqlStatements(store.preQueries).map(compactSqlToSingleLine).filter(Boolean)
+        ? splitSqlStatements(store.preQueries)
+            .map((q) => ensureTrailingSemicolon(compactSqlToSingleLine(q), includeSemicolonsPrePost))
+            .filter(Boolean)
         : [],
       postQuery: store.postQueries
-        ? splitSqlStatements(store.postQueries).map(compactSqlToSingleLine).filter(Boolean)
+        ? splitSqlStatements(store.postQueries)
+            .map((q) => ensureTrailingSemicolon(compactSqlToSingleLine(q), includeSemicolonsPrePost))
+            .filter(Boolean)
         : [],
     };
 
@@ -143,7 +153,7 @@ export default function PresetOutputsDrawer({ onClose }: { onClose: () => void }
         : "-- Extrae columnas primero para generar este script.";
 
     return { finalJson: json, finalI18nSql: sqlStr };
-  }, [store]);
+  }, [store, includeSemicolonsPrePost, includeSemicolonMain]);
 
   const formattedJsonStr = useMemo(() => JSON.stringify(finalJson, null, 2), [finalJson]);
   const minifiedJsonStr = useMemo(() => JSON.stringify(finalJson), [finalJson]);
@@ -352,6 +362,43 @@ export default function PresetOutputsDrawer({ onClose }: { onClose: () => void }
             <X size={20} />
           </button>
         </div>
+
+        {/* Opciones de terminación con ';' para los queries del JSON (aplica a JSON y detail de INSERT SQL) */}
+        {(tab === "json" || tab === "insert") && (
+          <div className="px-6 py-2.5 bg-[#121520] border-b border-slate-800/90 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs text-slate-300 shrink-0">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Cierre SQL (<code className="font-mono text-indigo-400">;</code>):
+            </span>
+            <label className="flex items-center gap-2 cursor-pointer hover:text-white transition-colors">
+              <input
+                type="checkbox"
+                checked={includeSemicolonsPrePost}
+                onChange={(e) => setIncludeSemicolonsPrePost(e.target.checked)}
+                className="rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-0"
+              />
+              <span>
+                Terminar <code className="font-mono text-indigo-300">preQuery</code> y{" "}
+                <code className="font-mono text-indigo-300">postQuery</code> con{" "}
+                <code className="font-mono text-emerald-400">;</code>
+              </span>
+            </label>
+            <label
+              className="flex items-center gap-2 cursor-pointer hover:text-white transition-colors"
+              title="Desactívalo si el reporteador envuelve el SQL principal en una subconsulta"
+            >
+              <input
+                type="checkbox"
+                checked={includeSemicolonMain}
+                onChange={(e) => setIncludeSemicolonMain(e.target.checked)}
+                className="rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-0"
+              />
+              <span>
+                Terminar <code className="font-mono text-indigo-300">sql</code> principal con{" "}
+                <code className="font-mono text-emerald-400">;</code>
+              </span>
+            </label>
+          </div>
+        )}
 
         {/* Panel de Configuración de Parámetros para predefined_dataset */}
         {tab === "insert" && (

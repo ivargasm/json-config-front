@@ -171,6 +171,15 @@ export function compactSqlToSingleLine(sql: string): string {
 }
 
 /**
+ * Garantiza que una sentencia SQL termine (o no) con exactamente un ';', sin duplicarlo nunca.
+ */
+export function ensureTrailingSemicolon(sql: string, includeSemicolon: boolean = true): string {
+  const cleaned = sql.trim().replace(/;+\s*$/, "").trim();
+  if (!cleaned) return "";
+  return includeSemicolon ? `${cleaned};` : cleaned;
+}
+
+/**
  * Divide un script SQL en sentencias individuales separadas por ';',
  * respetando comillas simples, dobles, bloques $$...$$ y comentarios.
  */
@@ -526,8 +535,8 @@ export function parsePresetSqlFile(
     mainSql: finalMainSql,
     preQueriesList: finalPreList,
     postQueriesList: finalPostList,
-    preQueries: finalPreList.join(";\n"),
-    postQueries: finalPostList.join(";\n"),
+    preQueries: finalPreList.map((q) => `${q};`).join("\n"),
+    postQueries: finalPostList.map((q) => `${q};`).join("\n"),
     metadata,
     detectedVariables,
     warnings,
