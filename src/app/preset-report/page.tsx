@@ -4,48 +4,93 @@ import { useState } from "react";
 import ProtectedRoute from "../components/ProtectedRoutes";
 import TopNavbar from "../components/TopNavbar";
 import { usePresetReportStore } from "../store/presetReportStore";
-import { Database, Code2, Play, LayoutList, Zap, AlertCircle, Upload, RotateCcw, AlertTriangle } from "lucide-react";
+import { Database, Code2, FileCode2, Zap, Upload, RotateCcw, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { parsePredefinedColumns } from "../lib/api";
+import { ParsedPresetSqlResult } from "../lib/presetSqlParser";
 import PresetMetadataForm from "./components/PresetMetadataForm";
 import PresetColumnsMapper from "./components/PresetColumnsMapper";
 import PresetOutputsDrawer from "./components/PresetOutputsDrawer";
+import ImportSqlModal from "./components/ImportSqlModal";
 
 export default function PresetReportBuilder() {
   const store = usePresetReportStore();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [importSqlModalOpen, setImportSqlModalOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   const handleAnalyzeSql = async () => {
-    if (!store.mainSql) {
+    const current = usePresetReportStore.getState();
+    if (!current.mainSql) {
       toast.error("El query está vacío");
       return;
     }
     setIsAnalyzing(true);
     try {
       const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
-      // We pass 'preset' as type so it doesn't nest like 'resume'
-      const data = await parsePredefinedColumns(API_URL, store.mainSql, store.jsonType); 
+      const data = await parsePredefinedColumns(API_URL, current.mainSql, current.jsonType); 
       
       if (data && data.columns) {
         // Map backend output to PresetColumn interface
         const parsed = data.columns.map((c: any) => ({
           originalName: c.originalName,
-          name: `predefined.dataset.column.${store.reportName || 'report'}.${store.configType}.${store.projectName || 'project'}.${c.originalName}`,
+          name: `predefined.dataset.column.${current.reportName || 'report'}.${current.configType}.${current.projectName || 'project'}.${c.originalName}`,
           dataType: 'varchar',
           customMessage: c.originalName,
           select: c.select,
           alias: c.alias,
           agg: c.agg ? "SUM" : undefined
         }));
-        store.setColumns(parsed);
+        usePresetReportStore.getState().setColumns(parsed);
         toast.success("Columnas extraídas exitosamente");
       }
     } catch (e: any) {
       toast.error(e.message || "Error al analizar el SQL");
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  const handleConfirmImportSql = async (
+    result: ParsedPresetSqlResult,
+    options: { applyDetectedVariables: boolean; autoAnalyzeColumns: boolean }
+  ) => {
+    store.setField("mainSql", result.mainSql);
+    store.setField("preQueries", result.preQueries);
+    store.setField("postQueries", result.postQueries);
+
+    if (result.metadata.reportName) {
+      store.setField("reportName", result.metadata.reportName);
+    }
+    if (result.metadata.projectName) {
+      store.setField("projectName", result.metadata.projectName);
+    }
+    if (result.metadata.configType) {
+      store.setField("configType", result.metadata.configType);
+    }
+    if (result.metadata.jsonType) {
+      store.setField("jsonType", result.metadata.jsonType);
+    }
+
+    if (options.applyDetectedVariables && result.detectedVariables.length > 0) {
+      const currentVars = { ...usePresetReportStore.getState().selectedVariables };
+      for (const v of result.detectedVariables) {
+        if (currentVars[v.var] === undefined) {
+          currentVars[v.var] = v.defaultAlias;
+        }
+      }
+      store.setField("selectedVariables", currentVars);
+    }
+
+    const parts: string[] = [];
+    if (result.preQueriesList.length > 0) parts.push(`${result.preQueriesList.length} pre-query(s)`);
+    if (result.mainSql) parts.push("consulta principal");
+    if (result.postQueriesList.length > 0) parts.push(`${result.postQueriesList.length} post-query(s)`);
+    toast.success(`SQL importado: ${parts.join(", ")}`);
+
+    if (options.autoAnalyzeColumns && result.mainSql) {
+      await handleAnalyzeSql();
     }
   };
 
@@ -91,6 +136,14 @@ export default function PresetReportBuilder() {
               title="Iniciar una nueva configuración de Preset y limpiar el espacio de trabajo"
             >
               <RotateCcw size={15} className="text-slate-400 group-hover:text-rose-600" /> Nuevo Preset
+            </button>
+            <button
+              type="button"
+              onClick={() => setImportSqlModalOpen(true)}
+              className="flex items-center gap-2 border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 px-4 py-1.5 rounded-md font-medium text-sm shadow-sm transition-colors"
+              title="Subir un archivo .sql con Pre-Queries, Consulta Principal y Post-Queries"
+            >
+              <FileCode2 size={16} className="text-emerald-600" /> Importar SQL
             </button>
             <label className="flex items-center gap-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-4 py-1.5 rounded-md font-medium text-sm shadow-sm transition-colors cursor-pointer">
               <Upload size={16} className="text-slate-500" /> Importar JSON
@@ -176,6 +229,12 @@ export default function PresetReportBuilder() {
       </div>
 
       {drawerOpen && <PresetOutputsDrawer onClose={() => setDrawerOpen(false)} />}
+
+      <ImportSqlModal
+        isOpen={importSqlModalOpen}
+        onClose={() => setImportSqlModalOpen(false)}
+        onConfirmImport={handleConfirmImportSql}
+      />
 
       {/* Modal de Confirmación para Nuevo Preset */}
       {confirmResetOpen && (

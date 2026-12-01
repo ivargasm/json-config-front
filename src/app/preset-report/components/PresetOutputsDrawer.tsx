@@ -22,6 +22,7 @@ import {
   PREDEFINED_DATA_WAREHOUSES,
   PREDEFINED_DATASET_GROUPS,
 } from "../../lib/presetConstants";
+import { compactSqlToSingleLine, splitSqlStatements } from "../../lib/presetSqlParser";
 import { toast } from "sonner";
 
 type OutputTab = "json" | "i18n" | "insert";
@@ -111,19 +112,13 @@ export default function PresetOutputsDrawer({ onClose }: { onClose: () => void }
         return { name: c.name, dataType: c.dataType };
       }),
       variables: finalVariables,
-      sql: store.mainSql.replace(/\n/g, " ").replace(/\s+/g, " ").trim(),
+      sql: compactSqlToSingleLine(store.mainSql),
       type: DATASET_TYPES.find((t) => t.id === store.selectedDatasetType) || {},
       preQuery: store.preQueries
-        ? store.preQueries
-            .split(";")
-            .map((q) => q.trim())
-            .filter(Boolean)
+        ? splitSqlStatements(store.preQueries).map(compactSqlToSingleLine).filter(Boolean)
         : [],
       postQuery: store.postQueries
-        ? store.postQueries
-            .split(";")
-            .map((q) => q.trim())
-            .filter(Boolean)
+        ? splitSqlStatements(store.postQueries).map(compactSqlToSingleLine).filter(Boolean)
         : [],
     };
 
