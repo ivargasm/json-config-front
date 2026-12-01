@@ -270,4 +270,42 @@ export const DATASET_TYPES: DatasetType[] = [
     { id: 139, dsci18n: "dataset.type.f.data.redshift", description: "Dataset Informacion HUB." },
 ];
 
-export const DATA_TYPES: string[] = ['varchar', 'int', 'double', 'photo', 'date', 'boolean', 'datetime'];
+export const DATA_TYPES: string[] = [
+    'varchar',
+    'numeric',
+    'decimal',
+    'double',
+    'int',
+    'date',
+    'datetime',
+    'timestamp',
+    'boolean',
+    'photo',
+];
+
+export interface SelectOptionItem {
+    id: number;
+    label: string;
+    i18n?: string;
+}
+
+export const PREDEFINED_DATASET_LEVELS: SelectOptionItem[] = [
+    { id: 1, label: 'Subdistribuidor' },
+    { id: 2, label: 'Proyecto' },
+    { id: 3, label: 'Sistema' },
+];
+
+export const PREDEFINED_DATA_WAREHOUSES: SelectOptionItem[] = [
+    { id: 3, label: 'Aurora' },
+    { id: 2, label: 'Redshift' },
+];
+
+export const PREDEFINED_DATASET_GROUPS: SelectOptionItem[] = [
+    { id: 1, label: 'Default', i18n: 'dataset.group.default' },
+    { id: 2, label: 'Hub', i18n: 'dataset.group.hub' },
+    { id: 3, label: 'Consolidated', i18n: 'dataset.group.consolidated' },
+    { id: 4, label: 'Hub Additional Indicators', i18n: 'dataset.group.hub.additional.indicators' },
+    { id: 5, label: 'Hub Scorecard', i18n: 'dataset.group.hub.scorecard' },
+    { id: 34, label: 'Perfect Store', i18n: 'dataset.group.perfect.store' },
+    { id: 67, label: 'PSL Reporting', i18n: 'dataset.group.psl.reporting' },
+];

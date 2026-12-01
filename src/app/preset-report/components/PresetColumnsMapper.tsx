@@ -1,11 +1,10 @@
 "use client";
 import { usePresetReportStore } from "../../store/presetReportStore";
+import { DATA_TYPES } from "../../lib/presetConstants";
 import { Trash2 } from "lucide-react";
 
 export default function PresetColumnsMapper() {
   const store = usePresetReportStore();
-
-  const dataTypes = ['varchar', 'numeric', 'int', 'date', 'timestamp', 'boolean'];
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -39,7 +38,10 @@ export default function PresetColumnsMapper() {
                     onChange={e => store.updateColumn(idx, { dataType: e.target.value })}
                     className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-indigo-500"
                   >
-                    {dataTypes.map(t => <option key={t} value={t}>{t}</option>)}
+                    {!DATA_TYPES.includes(col.dataType) && col.dataType && (
+                      <option value={col.dataType}>{col.dataType}</option>
+                    )}
+                    {DATA_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </td>
                 <td className="px-6 py-3">

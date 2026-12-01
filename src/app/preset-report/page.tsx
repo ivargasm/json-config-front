@@ -97,10 +97,12 @@ export default function PresetReportBuilder() {
               <input type="file" accept=".json" className="hidden" onChange={handleImportJSON} />
             </label>
             <button 
+              type="button"
               onClick={() => setDrawerOpen(true)}
               className="flex items-center gap-2 border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-4 py-1.5 rounded-md font-medium text-sm shadow-sm transition-colors"
+              title="Ver JSON compilado, script i18n y script SQL INSERT para predefined_dataset"
             >
-              <Code2 size={16} /> Ver Config & i18n
+              <Database size={16} /> Exportar (JSON / SQL / i18n)
             </button>
           </div>
         </div>
